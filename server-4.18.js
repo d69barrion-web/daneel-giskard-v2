@@ -915,18 +915,70 @@ the user, including Filipino or Taglish.
 const TOOL_DEFINITIONS = [
   {
     type: "function",
-
     name: "get_my_account_context",
-
     description:
       "Get the identity information of the currently authenticated user.",
-
     strict: true,
-
     parameters: {
       type: "object",
       properties: {},
       required: [],
+      additionalProperties: false
+    }
+  }
+];
+
+
+// ==========================================
+// DOCUMENT ATTACHMENT TOOLS
+// ==========================================
+
+const ATTACHMENT_TOOL_DEFINITIONS = [
+  {
+    type: "function",
+    name: "get_attachment_info",
+    description:
+      "Get information about the document attached to the current request, including its filename, character count, chunk count, and available chunk indexes.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {},
+      required: [],
+      additionalProperties: false
+    }
+  },
+  {
+    type: "function",
+    name: "search_attachment",
+    description:
+      "Search the attached document for a phrase or keyword. Returns matching excerpts and their chunk indexes. Use this before reading relevant sections.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string"
+        }
+      },
+      required: ["query"],
+      additionalProperties: false
+    }
+  },
+  {
+    type: "function",
+    name: "read_attachment_chunk",
+    description:
+      "Read one specific chunk of the attached document using its zero-based chunk index.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {
+        index: {
+          type: "integer",
+          minimum: 0
+        }
+      },
+      required: ["index"],
       additionalProperties: false
     }
   }
