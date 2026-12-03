@@ -3089,6 +3089,99 @@ async function extractDocumentText(file) {
   return extracted;
 }
 
+const DOCUMENT_CHUNK_CHARS = 6000;
+const DOCUMENT_SEARCH_MAX_RESULTS = 5;
+
+function createDocumentChunks(text) {
+  if (typeof text !== "string" || !text.length) {
+    return [];
+  }
+
+  const chunks = [];
+  let start = 0;
+
+  while (start < text.length) {
+    let end = Math.min(
+      start + DOCUMENT_CHUNK_CHARS,
+      text.length
+    );
+
+    if (end < text.length) {
+      const newline = text.lastIndexOf("\n", end);
+
+      // Use a nearby newline when it avoids creating
+      // very short chunks.
+      if (newline > start + DOCUMENT_CHUNK_CHARS * 0.6) {
+        end = newline + 1;
+      }
+    }
+
+    chunks.push({
+      index: chunks.length,
+      start,
+      end,
+      text: text.slice(start, end)
+    });
+
+    start = end;
+  }
+
+  return chunks;
+}
+
+function searchDocumentChunks(chunks, query) {
+  if (
+    !Array.isArray(chunks) ||
+    typeof query !== "string" ||
+    !query.trim()
+  ) {
+    return [];
+  }
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const results = [];
+
+  for (const chunk of chunks) {
+    const content = chunk.text.toLowerCase();
+    const position = content.indexOf(normalizedQuery);
+
+    if (position === -1) continue;
+
+    const excerptStart = Math.max(0, position - 300);
+    const excerptEnd = Math.min(
+      chunk.text.length,
+      position + normalizedQuery.length + 500
+    );
+
+    results.push({
+      chunkIndex: chunk.index,
+      excerpt: chunk.text.slice(
+        excerptStart,
+        excerptEnd
+      )
+    });
+
+    if (results.length >= DOCUMENT_SEARCH_MAX_RESULTS) {
+      break;
+    }
+  }
+
+  return results;
+}
+
+function readDocumentChunk(chunks, index) {
+  if (
+    !Array.isArray(chunks) ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= chunks.length
+  ) {
+    throw new Error("Invalid document chunk index.");
+  }
+
+  return chunks[index];
+}
+
 // ==========================================
 // 10. MAIN CHAT ENDPOINT
 // ==========================================
