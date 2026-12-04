@@ -981,7 +981,33 @@ const ATTACHMENT_TOOL_DEFINITIONS = [
       required: ["index"],
       additionalProperties: false
     }
+  },
+  
+  {
+    type: "function",
+    name: "read_attachment_chunks",
+    description:
+      "Read up to five specific document chunks in one call using their zero-based indexes. Use this when multiple sections need to be inspected.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {
+        indexes: {
+          type: "array",
+          items: {
+            type: "integer",
+            minimum: 0
+          },
+          minItems: 1,
+          maxItems: 5,
+          uniqueItems: true
+        }
+      },
+      required: ["indexes"],
+      additionalProperties: false
+    }
   }
+
 ];
 
 
