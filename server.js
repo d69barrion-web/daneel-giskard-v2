@@ -1252,14 +1252,26 @@ information needed to answer the user's question.`
     }
 
     if (
-      round === MAX_TOOL_ROUNDS ||
-      totalToolCalls + calls.length >
-        MAX_TOOL_CALLS
-    ) {
-      throw new Error(
-        "Daneel reached its tool execution limit."
-      );
-    }
+  round === MAX_TOOL_ROUNDS ||
+  totalToolCalls + calls.length >
+    MAX_TOOL_CALLS
+) {
+  console.error(
+    "[DANEEL TOOL LIMIT REACHED]",
+    JSON.stringify({
+      round,
+      maxToolRounds: MAX_TOOL_ROUNDS,
+      totalToolCalls,
+      pendingToolCalls: calls.length,
+      maxToolCalls: MAX_TOOL_CALLS,
+      pendingToolNames: calls.map(call => call.name)
+    })
+  );
+
+  throw new Error(
+    "Daneel reached its tool execution limit."
+  );
+}
 
     // Execute requested tools.
     // Multiple independent calls may run together.
