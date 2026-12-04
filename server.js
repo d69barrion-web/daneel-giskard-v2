@@ -999,8 +999,7 @@ const ATTACHMENT_TOOL_DEFINITIONS = [
             minimum: 0
           },
           minItems: 1,
-          maxItems: 5,
-          uniqueItems: true
+          maxItems: 5
         }
       },
       required: ["indexes"],
