@@ -995,7 +995,13 @@ async function executeTool(
   user,
   attachmentContext = null
 ) {
-    console.log("[DANEEL TOOL CALL]", toolName);
+    console.log(
+  "[DANEEL TOOL CALL]",
+  JSON.stringify({
+    tool: toolName,
+    args
+  })
+);
   switch (toolName) {
 
     case "get_my_account_context": {
