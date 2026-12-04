@@ -3302,6 +3302,7 @@ function createDocumentChunks(text) {
   return chunks;
 }
 
+
 function searchDocumentChunks(chunks, query) {
   if (
     !Array.isArray(chunks) ||
@@ -3311,35 +3312,93 @@ function searchDocumentChunks(chunks, query) {
     return [];
   }
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = query
+    .trim()
+    .toLowerCase();
+
+  const terms = [
+    ...new Set(
+      normalizedQuery
+        .split(/[^a-z0-9_$.-]+/i)
+        .filter(term => term.length >= 2)
+    )
+  ];
+
+  if (terms.length === 0) return [];
+
   const results = [];
 
   for (const chunk of chunks) {
     const content = chunk.text.toLowerCase();
-    const position = content.indexOf(normalizedQuery);
 
-    if (position === -1) continue;
+    const phrasePosition =
+      content.indexOf(normalizedQuery);
 
-    const excerptStart = Math.max(0, position - 300);
+    const matchedTerms = terms.filter(term =>
+      content.includes(term)
+    );
+
+    if (
+      phrasePosition === -1 &&
+      matchedTerms.length === 0
+    ) {
+      continue;
+    }
+
+    let score = matchedTerms.length;
+
+    // Exact phrase match receives a bonus.
+    if (phrasePosition !== -1) {
+      score += 5;
+    }
+
+    // Prefer chunks matching a larger portion
+    // of the user's search terms.
+    const coverage =
+      matchedTerms.length / terms.length;
+
+    score += coverage * 3;
+
+    let position = phrasePosition;
+
+    if (position === -1) {
+      const positions = matchedTerms
+        .map(term => content.indexOf(term))
+        .filter(pos => pos !== -1);
+
+      position = Math.min(...positions);
+    }
+
+    const excerptStart = Math.max(
+      0,
+      position - 300
+    );
+
     const excerptEnd = Math.min(
       chunk.text.length,
-      position + normalizedQuery.length + 500
+      position + 800
     );
 
     results.push({
       chunkIndex: chunk.index,
+      score,
+      matchedTerms,
       excerpt: chunk.text.slice(
         excerptStart,
         excerptEnd
       )
     });
-
-    if (results.length >= DOCUMENT_SEARCH_MAX_RESULTS) {
-      break;
-    }
   }
 
-  return results;
+  results.sort((a, b) =>
+    b.score - a.score ||
+    a.chunkIndex - b.chunkIndex
+  );
+
+  return results.slice(
+    0,
+    DOCUMENT_SEARCH_MAX_RESULTS
+  );
 }
 
 function readDocumentChunk(chunks, index) {
