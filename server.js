@@ -1109,6 +1109,45 @@ async function executeTool(
       };
 
     }
+    
+    case "read_attachment_chunks": {
+
+      if (
+        !attachmentContext ||
+        !Array.isArray(attachmentContext.chunks)
+      ) {
+        throw new Error("No document attachment is available.");
+      }
+
+      if (
+        !Array.isArray(args.indexes) ||
+        args.indexes.length < 1 ||
+        args.indexes.length > 5 ||
+        !args.indexes.every(index =>
+          Number.isInteger(index) && index >= 0
+        ) ||
+        new Set(args.indexes).size !== args.indexes.length
+      ) {
+        throw new Error("Invalid document chunk indexes.");
+      }
+
+      return {
+        chunks: args.indexes.map(index => {
+          const chunk = readDocumentChunk(
+            attachmentContext.chunks,
+            index
+          );
+
+          return {
+            chunkIndex: chunk.index,
+            start: chunk.start,
+            end: chunk.end,
+            text: chunk.text
+          };
+        })
+      };
+
+    }
 
     default:
       throw new Error(
