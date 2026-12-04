@@ -34,10 +34,10 @@ const IMAGE_PROMPT_MAX_CHARS = 32000;
 const IMAGE_EDIT_MAX_BYTES = 20 * 1024 * 1024;
 
 const MAX_TOOL_ROUNDS =
-  Number(process.env.MAX_TOOL_ROUNDS || 16);
+  Number(process.env.MAX_TOOL_ROUNDS || 6);
 
 const MAX_TOOL_CALLS =
-  Number(process.env.MAX_TOOL_CALLS || 24);
+  Number(process.env.MAX_TOOL_CALLS || 12);
 
 const MAX_MESSAGE_CHARS =
   Number(process.env.MAX_MESSAGE_CHARS || 100000);
