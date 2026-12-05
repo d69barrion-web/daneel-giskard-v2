@@ -925,6 +925,28 @@ const TOOL_DEFINITIONS = [
       required: [],
       additionalProperties: false
     }
+  },
+    {
+    type: "function",
+    name: "create_text_file",
+    description:
+      "Create one downloadable plain-text TXT file for the user. Use this when the user asks to generate, create, or edit a file. For an edited attachment, first inspect the necessary source content, then provide the complete revised content. Never claim a file was created unless this tool succeeds.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {
+        filename: {
+          type: "string",
+          description: "The desired filename for the TXT file."
+        },
+        content: {
+          type: "string",
+          description: "The complete text content to save in the file."
+        }
+      },
+      required: ["filename", "content"],
+      additionalProperties: false
+    }
   }
 ];
 
@@ -1018,7 +1040,8 @@ async function executeTool(
   toolName,
   args,
   user,
-  attachmentContext = null
+  attachmentContext = null,
+  generatedFiles = []
 ) {
     console.log(
   "[DANEEL TOOL CALL]",
@@ -1039,7 +1062,79 @@ async function executeTool(
       };
 
     }
+      
+      case "create_text_file": {
 
+      if (!Array.isArray(generatedFiles)) {
+        throw new Error("File generation is unavailable.");
+      }
+
+      // Initial version: one generated file per request.
+      if (generatedFiles.length >= 1) {
+        throw new Error(
+          "Only one TXT file can be generated per request."
+        );
+      }
+
+      if (
+        typeof args.filename !== "string" ||
+        typeof args.content !== "string"
+      ) {
+        throw new Error("Invalid TXT file data.");
+      }
+
+      const content = args.content;
+
+      if (!content.trim()) {
+        throw new Error("The TXT file content is empty.");
+      }
+
+      if (
+        content.length > 120000 ||
+        Buffer.byteLength(content, "utf8") > 200000
+      ) {
+        throw new Error(
+          "The TXT file exceeds the allowed size limit."
+        );
+      }
+
+      // Remove any supplied folder path.
+      let filename = args.filename
+        .split(/[\\/]/)
+        .pop()
+        .replace(/[\r\n\t\0]/g, "")
+        .trim();
+
+      // Remove the supplied extension.
+      filename = filename.replace(/\.[^.]*$/, "");
+
+      // Keep only safe filename characters.
+      filename = filename
+        .replace(/[^a-zA-Z0-9._ -]/g, "_")
+        .replace(/^[. ]+|[. ]+$/g, "")
+        .slice(0, 100);
+
+      if (!filename) {
+        filename = "daneel_document";
+      }
+
+      filename += ".txt";
+
+      generatedFiles.push({
+        filename,
+        content,
+        mimeType: "text/plain;charset=utf-8"
+      });
+
+      return {
+        created: true,
+        filename,
+        characterCount: content.length,
+        format: "TXT"
+      };
+
+    }
+      
     case "get_attachment_info": {
 
       if (
@@ -1210,6 +1305,8 @@ async function runDaneel({
       "OpenAI API key is not configured."
     );
   }
+  
+    const generatedFiles = [];
   
     const availableTools = attachmentContext
     ? [
@@ -1448,8 +1545,9 @@ based on the inspected document.`
             call.name,
             args,
             user,
-            attachmentContext
-          );
+            attachmentContext,
+            generatedFiles
+           );
 
           return {
             type: "function_call_output",
@@ -1523,11 +1621,12 @@ based on the inspected document.`
     response.output_text?.trim() ||
     "Pasensya, wala akong maibigay na text response sa ngayon.";
 
-  return {
+    return {
     message: finalMessage,
     responseId: response.id,
     roundUsage,
-    toolCalls: totalToolCalls
+    toolCalls: totalToolCalls,
+    generatedFiles
   };
 
 }
@@ -3723,7 +3822,7 @@ const imageFileId = referenceImageId
 
       // Consistent JSON response for the frontend.
 
-      return res.json({
+            return res.json({
         ok: true,
 
         action: {
@@ -3733,6 +3832,8 @@ const imageFileId = referenceImageId
         chat: {
           text: result.message
         },
+
+        files: result.generatedFiles || [],
 
         responseId: result.responseId,
 
