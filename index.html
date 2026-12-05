@@ -1507,6 +1507,61 @@ body.light .user .bubble {
   cursor: pointer;
 }
 
+/* Generated TXT File */
+.generated-file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--border-color, #444);
+  border-radius: 12px;
+  background: var(--surface-color, rgba(128,128,128,0.08));
+}
+
+.generated-file-item span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.download-text-file-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 9px;
+  padding: 9px 13px;
+  background: #287d55;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.download-text-file-btn:hover {
+  background: #1f6544;
+}
+
+.download-text-file-btn:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 420px) {
+  .generated-file-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .download-text-file-btn {
+    width: 100%;
+  }
+}
+
 </style>
   
 <link
