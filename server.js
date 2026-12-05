@@ -1047,7 +1047,15 @@ async function executeTool(
   "[DANEEL TOOL CALL]",
   JSON.stringify({
     tool: toolName,
-    args
+    args: toolName === "create_text_file"
+      ? {
+          filename: args.filename,
+          characterCount:
+            typeof args.content === "string"
+              ? args.content.length
+              : 0
+        }
+      : args
   })
 );
   switch (toolName) {
@@ -1090,13 +1098,13 @@ async function executeTool(
       }
 
       if (
-        content.length > 120000 ||
-        Buffer.byteLength(content, "utf8") > 200000
+          content.length > GENERATED_TEXT_MAX_CHARS ||
+          Buffer.byteLength(content, "utf8") > GENERATED_TEXT_MAX_BYTES
       ) {
-        throw new Error(
-          "The TXT file exceeds the allowed size limit."
-        );
-      }
+         throw new Error(
+          "The TXT file exceeds the maximum limit of 500,000 characters or 2 MB."
+          );
+        }
 
       // Remove any supplied folder path.
       let filename = args.filename
@@ -3430,8 +3438,10 @@ app.post(
 // ==========================================
 
 const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const DOCUMENT_MAX_TEXT_CHARS = 300000;
+const DOCUMENT_MAX_TEXT_CHARS = 500000;
 const DOCUMENT_ALLOWED_EXTENSIONS = new Set([".txt", ".pdf", ".docx", ".csv"]);
+const GENERATED_TEXT_MAX_CHARS = 500000;
+const GENERATED_TEXT_MAX_BYTES = 2 * 1024 * 1024;
 
 const documentUpload = multer({
   storage: multer.memoryStorage(),
