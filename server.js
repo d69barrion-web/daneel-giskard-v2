@@ -3331,7 +3331,7 @@ app.post(
 // ==========================================
 
 const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
-const DOCUMENT_MAX_TEXT_CHARS = 120000;
+const DOCUMENT_MAX_TEXT_CHARS = 300000;
 const DOCUMENT_ALLOWED_EXTENSIONS = new Set([".txt", ".pdf", ".docx", ".csv"]);
 
 const documentUpload = multer({
