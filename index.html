@@ -3390,6 +3390,26 @@ function renderMessages() {
           ${billingDetail ? `<span>${escapeHTML(billingDetail)}</span>` : ""}
         </div>
       ` : "";
+       
+      const generatedFiles = (
+        !isUser &&
+        Array.isArray(message.generatedFiles)
+      ) ? message.generatedFiles : [];
+
+      const generatedFilesHtml = generatedFiles
+        .map((file, fileIndex) => `
+          <div class="generated-file-item">
+            <span>📄 ${escapeHTML(file.filename)}</span>
+            <button
+              type="button"
+              class="download-text-file-btn"
+              data-index="${index}"
+              data-file-index="${fileIndex}">
+              ⬇ Download .txt
+            </button>
+          </div>
+        `)
+        .join("");
 
       return `
         <div class="message ${isUser ? "user" : "bot"}">
@@ -3403,6 +3423,7 @@ function renderMessages() {
             <div class="bubble">
               ${content}
               ${localImageHtml}
+              ${generatedFilesHtml}
             </div>
 
             ${billingHtml}
@@ -3462,6 +3483,56 @@ $("messages").querySelectorAll(".copy-message-btn")
 
   });
   
+  // DOWNLOAD GENERATED TXT FILES
+
+  $("messages")
+    .querySelectorAll(".download-text-file-btn")
+    .forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        const messageIndex =
+          Number(button.dataset.index);
+
+        const fileIndex =
+          Number(button.dataset.fileIndex);
+
+        const conversation = getActiveConversation();
+
+        const file =
+          conversation?.messages?.[messageIndex]
+            ?.generatedFiles?.[fileIndex];
+
+        if (
+          !file ||
+          typeof file.content !== "string"
+        ) {
+          showStatus("Generated file is unavailable.");
+          return;
+        }
+
+        const blob = new Blob(
+          ["\uFEFF", file.content],
+          { type: "text/plain;charset=utf-8" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = file.filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 1500);
+
+      });
+
+    });
+
 // Apply syntax highlighting and code block actions
 $("messages").querySelectorAll("pre code").forEach(block => {
 
@@ -3623,7 +3694,14 @@ async function hydrateLocalImageMessages() {
   }
 }
 
-function addMessage(role, content, billing = null, imageId = null) {
+
+function addMessage(
+  role,
+  content,
+  billing = null,
+  imageId = null,
+  generatedFiles = []
+) {
 
   const conversation =
     getActiveConversation() || createConversation();
@@ -3648,6 +3726,25 @@ function addMessage(role, content, billing = null, imageId = null) {
     messageData.billing = billing;
   }
 
+  if (
+    role === "assistant" &&
+    Array.isArray(generatedFiles)
+  ) {
+    messageData.generatedFiles = generatedFiles
+      .filter(file =>
+        file &&
+        typeof file.filename === "string" &&
+        typeof file.content === "string" &&
+        file.filename.length <= 120 &&
+        file.content.length <= 500000
+      )
+      .map(file => ({
+        filename: file.filename,
+        content: file.content,
+        mimeType: "text/plain;charset=utf-8"
+      }));
+  }
+
   conversation.messages.push(messageData);
 
   conversation.updatedAt = Date.now();
@@ -3656,29 +3753,23 @@ function addMessage(role, content, billing = null, imageId = null) {
     role === "user" &&
     conversation.title === "New conversation"
   ) {
-
     conversation.title =
-      content.slice(0,45) +
+      content.slice(0, 45) +
       (content.length > 45 ? "..." : "");
-
   }
 
   saveLocalData();
 
-queueFirestoreSave(conversation).catch(error => {
+  queueFirestoreSave(conversation).catch(error => {
+    showStatus(
+      "Local copy saved, but cloud sync failed: " +
+      error.message
+    );
+  });
 
-  showStatus(
-    "Local copy saved, but cloud sync failed: " +
-    error.message
-  );
-
-});
-
-renderConversationList();
-renderMessages();
-
+  renderConversationList();
+  renderMessages();
 }
-
 
 function scrollToBottom() {
 
@@ -3825,10 +3916,12 @@ async function sendMessage() {
     }
 
     addMessage(
-      "assistant",
-      data.chat?.text || "No response received.",
-      data.billing || null
-    );
+  "assistant",
+  data.chat?.text || "No response received.",
+  data.billing || null,
+  null,
+  data.files || []
+);
     if (selectedDocumentAttachment) clearDocumentAttachment();
 
   } catch (error) {
