@@ -2969,6 +2969,97 @@ $("githubConnectionButton").onclick = async () => {
 
 };
 
+$("githubUploadSourceButton").onclick = () => {
+
+  const input = $("githubSourceFileInput");
+
+  if (!currentUser) {
+    $("githubUploadSourceStatus").textContent =
+      "Please sign in first.";
+    return;
+  }
+
+  input.click();
+
+};
+
+
+$("githubSourceFileInput").onchange = async () => {
+
+  const input = $("githubSourceFileInput");
+  const button = $("githubUploadSourceButton");
+  const status = $("githubUploadSourceStatus");
+
+  const file = input.files?.[0];
+
+  if (!file) return;
+
+  if (!currentUser) {
+    status.textContent = "Please sign in first.";
+    input.value = "";
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Uploading source file...";
+  status.textContent = "Preparing upload...";
+
+  try {
+
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error("Maximum file size is 2 MB.");
+    }
+
+    const token = await currentUser.getIdToken();
+
+    const formData = new FormData();
+
+    formData.append("sourceFile", file);
+
+    const response = await fetch(
+      API_BASE_URL + "/github/upload-original",
+      {
+        method: "POST",
+
+        headers: {
+          "Authorization": "Bearer " + token
+        },
+
+        body: formData
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(
+        data.error || "Source upload failed."
+      );
+    }
+
+    status.textContent =
+      "✓ Original source saved successfully!\n" +
+      "Filename: " + data.file.filename + "\n" +
+      "GitHub path: " + data.file.path + "\n" +
+      "Size: " + data.file.size + " bytes";
+
+  } catch (error) {
+
+    status.textContent =
+      "✕ Upload failed:\n" + error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = originalText;
+    input.value = "";
+
+  }
+
+};
+
 $("signOutButton").onclick = async () => {
 
   if (!confirm("Sign out of Daneel Giskard?")) {
