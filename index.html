@@ -2872,6 +2872,66 @@ $("signInButton").onclick = async () => {
 
 };
 
+$("githubConnectionButton").onclick = async () => {
+
+  const button = $("githubConnectionButton");
+  const status = $("githubConnectionStatus");
+
+  if (!currentUser) {
+    status.textContent = "Please sign in first.";
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Checking GitHub...";
+
+  status.textContent = "Connecting to GitHub...";
+
+  try {
+
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch(
+      API_BASE_URL + "/github/status",
+      {
+        method: "GET",
+
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(
+        data.error || "GitHub connection failed."
+      );
+    }
+
+    status.textContent =
+      "✓ GitHub connected successfully!\n" +
+      "Repository: " + data.repository + "\n" +
+      "Private: " + data.repositoryPrivate + "\n" +
+      "Default branch: " + (data.defaultBranch || "Unknown");
+
+  } catch (error) {
+
+    status.textContent =
+      "✕ GitHub connection failed:\n" +
+      error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = originalText;
+
+  }
+
+};
 
 $("signOutButton").onclick = async () => {
 
