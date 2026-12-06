@@ -1669,6 +1669,140 @@ app.get("/health", (req, res) => {
 });
 
 // ==========================================
+// GITHUB SOURCE WORKSPACE
+// OWNER-ONLY ACCESS
+// ==========================================
+
+function requireGithubOwner(req, res, next) {
+
+  const allowedUid =
+    process.env.GITHUB_ALLOWED_UID;
+
+  if (!allowedUid) {
+    return res.status(503).json({
+      ok: false,
+      error: "GitHub owner access is not configured."
+    });
+  }
+
+  if (req.user?.uid !== allowedUid) {
+    return res.status(403).json({
+      ok: false,
+      error: "Access denied."
+    });
+  }
+
+  next();
+}
+
+// ==========================================
+// GITHUB REPOSITORY CONNECTION TEST
+// ==========================================
+
+app.get(
+  "/github/status",
+  requireAuth,
+  requireGithubOwner,
+  async (req, res) => {
+
+    try {
+
+      const token =
+        process.env.GITHUB_TOKEN;
+
+      const owner =
+        process.env.GITHUB_REPO_OWNER;
+
+      const repo =
+        process.env.GITHUB_REPO_NAME;
+
+      if (!token || !owner || !repo) {
+        return res.status(503).json({
+          ok: false,
+          error: "GitHub configuration is incomplete."
+        });
+      }
+
+      const githubResponse = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+        {
+          method: "GET",
+
+          headers: {
+            Accept: "application/vnd.github+json",
+
+            Authorization: `Bearer ${token}`,
+
+            "X-GitHub-Api-Version":
+              "2022-11-28",
+
+            "User-Agent":
+              "Daneel-Giskard"
+          }
+        }
+      );
+
+      if (!githubResponse.ok) {
+
+        let message =
+          "Unable to access the GitHub repository.";
+
+        if (githubResponse.status === 401) {
+          message = "GitHub token is invalid or expired.";
+        } else if (githubResponse.status === 403) {
+          message = "GitHub access is forbidden or rate-limited.";
+        } else if (githubResponse.status === 404) {
+          message = "Repository not found or token has no repository access.";
+        }
+
+        return res.status(502).json({
+          ok: false,
+          githubConfigured: true,
+          repositoryAccessible: false,
+          error: message
+        });
+      }
+
+      const data =
+        await githubResponse.json();
+
+      return res.json({
+
+        ok: true,
+
+        githubConfigured: true,
+
+        repositoryAccessible: true,
+
+        repository:
+          `${owner}/${repo}`,
+
+        repositoryPrivate:
+          data.private === true,
+
+        defaultBranch:
+          data.default_branch || null
+
+      });
+
+    } catch (error) {
+
+      console.error(
+        "GitHub status error:",
+        error.message
+      );
+
+      return res.status(500).json({
+        ok: false,
+        error: "GitHub connection test failed."
+      });
+
+    }
+
+  }
+);
+
+// ==========================================
 // IMAGE REGISTRY
 // ==========================================
 
