@@ -1906,6 +1906,42 @@ body.light .user .bubble {
     class="status"
     id="githubConnectionStatus">
   </div>
+  
+  <div class="section" style="border-top:1px solid var(--border);margin-top:12px;">
+
+    <h4>GitHub Source Workspace</h4>
+
+    <p>
+      Mag-upload ng original source file sa private GitHub repository.
+      Maximum file size: 2 MB.
+    </p>
+
+    <p style="color:var(--danger);">
+      Huwag mag-upload ng passwords, API keys, .env files,
+      o private credentials.
+    </p>
+
+    <input
+      type="file"
+      id="githubSourceFileInput"
+      accept=".js,.mjs,.cjs,.html,.css,.json,.txt,.md,.py,.java,.kt,.xml,.yml,.yaml,.sh,.sql,.ts,.tsx,.jsx,.vue,.php,.go,.rs,.rb,.swift,.dart"
+      hidden
+    />
+
+    <button
+      class="primary-btn"
+      id="githubUploadSourceButton"
+      type="button">
+      📤 Choose & Upload Source File
+    </button>
+
+    <div
+      class="status"
+      id="githubUploadSourceStatus"
+      style="white-space:pre-line;">
+    </div>
+
+  </div>
 
 </div>
 
