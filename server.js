@@ -1803,6 +1803,249 @@ app.get(
 );
 
 // ==========================================
+// GITHUB SOURCE FILE UPLOAD
+// ORIGINALS ONLY
+// ==========================================
+
+const GITHUB_SOURCE_MAX_BYTES =
+  2 * 1024 * 1024; // 2 MB
+
+const ALLOWED_SOURCE_EXTENSIONS = new Set([
+  ".js", ".mjs", ".cjs",
+  ".html", ".css",
+  ".json", ".txt", ".md",
+  ".py", ".java", ".kt",
+  ".xml", ".yml", ".yaml",
+  ".sh", ".sql",
+  ".ts", ".tsx", ".jsx",
+  ".vue", ".php", ".go",
+  ".rs", ".rb", ".swift",
+  ".dart"
+]);
+
+const sourceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: GITHUB_SOURCE_MAX_BYTES,
+    files: 1,
+    fields: 0,
+    parts: 1
+  }
+});
+
+function parseSourceUpload(req, res, next) {
+
+  sourceUpload.single("sourceFile")(
+    req,
+    res,
+    error => {
+
+      if (!error) return next();
+
+      const status =
+        error.code === "LIMIT_FILE_SIZE"
+          ? 413
+          : 400;
+
+      return res.status(status).json({
+        ok: false,
+        error:
+          status === 413
+            ? "Source file exceeds the 2 MB limit."
+            : "Invalid source file upload."
+      });
+
+    }
+  );
+
+}
+
+
+app.post(
+  "/github/upload-original",
+  requireAuth,
+  requireGithubOwner,
+  parseSourceUpload,
+  async (req, res) => {
+
+    try {
+
+      const file = req.file;
+
+      if (!file || !Buffer.isBuffer(file.buffer)) {
+        return res.status(400).json({
+          ok: false,
+          error: "No source file was provided."
+        });
+      }
+
+      const originalName =
+        String(file.originalname || "");
+
+      const extension =
+        originalName.includes(".")
+          ? originalName
+              .slice(originalName.lastIndexOf("."))
+              .toLowerCase()
+          : "";
+
+      if (!ALLOWED_SOURCE_EXTENSIONS.has(extension)) {
+        return res.status(400).json({
+          ok: false,
+          error: "Unsupported source file extension."
+        });
+      }
+
+      // Reject binary or invalid UTF-8 content.
+      if (file.buffer.includes(0)) {
+        return res.status(400).json({
+          ok: false,
+          error: "Binary files are not supported."
+        });
+      }
+
+      const sourceText =
+        file.buffer.toString("utf8");
+
+      if (
+        !Buffer.from(sourceText, "utf8")
+          .equals(file.buffer)
+      ) {
+        return res.status(400).json({
+          ok: false,
+          error: "The source file must contain valid UTF-8 text."
+        });
+      }
+
+      const safeName =
+        originalName
+          .split(/[\\/]/)
+          .pop()
+          .replace(/[^a-zA-Z0-9._-]/g, "_")
+          .slice(0, 100);
+
+      if (!safeName || safeName.startsWith(".")) {
+        return res.status(400).json({
+          ok: false,
+          error: "Invalid source filename."
+        });
+      }
+
+      const token =
+        randomUUID();
+
+      const timestamp =
+        new Date().toISOString()
+          .replace(/[:.]/g, "-");
+
+      const githubPath =
+        `originals/${timestamp}-${token}-${safeName}`;
+
+      const owner =
+        process.env.GITHUB_REPO_OWNER;
+
+      const repo =
+        process.env.GITHUB_REPO_NAME;
+
+      const githubToken =
+        process.env.GITHUB_TOKEN;
+
+      if (!owner || !repo || !githubToken) {
+        return res.status(503).json({
+          ok: false,
+          error: "GitHub configuration is incomplete."
+        });
+      }
+
+      const apiUrl =
+        `https://api.github.com/repos/` +
+        `${encodeURIComponent(owner)}/` +
+        `${encodeURIComponent(repo)}/contents/` +
+        githubPath
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/");
+
+      const githubResponse = await fetch(
+        apiUrl,
+        {
+          method: "PUT",
+
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${githubToken}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "Daneel-Giskard"
+          },
+
+          body: JSON.stringify({
+            message:
+              `Add original source: ${safeName}`,
+
+            content:
+              file.buffer.toString("base64"),
+
+            branch: "main"
+          })
+        }
+      );
+
+      const githubData =
+        await githubResponse.json();
+
+      if (!githubResponse.ok) {
+
+        console.error(
+          "GitHub source upload failed:",
+          githubResponse.status,
+          githubData.message
+        );
+
+        return res.status(502).json({
+          ok: false,
+          error:
+            "GitHub could not save the source file."
+        });
+      }
+
+      return res.status(201).json({
+
+        ok: true,
+
+        message:
+          "Original source file saved successfully.",
+
+        file: {
+          filename: safeName,
+          path: githubPath,
+          size: file.size,
+          sha: githubData.content?.sha || null,
+          commitSha:
+            githubData.commit?.sha || null,
+          commitUrl:
+            githubData.commit?.html_url || null
+        }
+
+      });
+
+    } catch (error) {
+
+      console.error(
+        "GitHub original upload error:",
+        error.message
+      );
+
+      return res.status(500).json({
+        ok: false,
+        error: "Source file upload failed."
+      });
+
+    }
+
+  }
+);
+
+// ==========================================
 // IMAGE REGISTRY
 // ==========================================
 
