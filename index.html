@@ -3057,11 +3057,18 @@ $("githubSourceFileInput").onchange = async () => {
       );
     }
 
-    status.textContent =
-      "✓ Original source saved successfully!\n" +
-      "Filename: " + data.file.filename + "\n" +
-      "GitHub path: " + data.file.path + "\n" +
-      "Size: " + data.file.size + " bytes";
+    latestGithubOriginalPath = data.file.path;
+latestGithubWorkingPath = "";
+
+$("githubCreateWorkingCopyButton").disabled = false;
+
+$("githubWorkingCopyStatus").textContent = "";
+
+status.textContent =
+  "✓ Original source saved successfully!\n" +
+  "Filename: " + data.file.filename + "\n" +
+  "GitHub path: " + latestGithubOriginalPath + "\n" +
+  "Size: " + data.file.size + " bytes";
 
   } catch (error) {
 
@@ -3096,7 +3103,12 @@ $("githubCreateWorkingCopyButton").onclick = async () => {
   status.textContent = "Requesting backend...";
 
   try {
+        latestGithubOriginalPath = "";
+latestGithubWorkingPath = "";
 
+$("githubCreateWorkingCopyButton").disabled = true;
+$("githubWorkingCopyStatus").textContent = "";
+    
     const token = await currentUser.getIdToken();
 
     const response = await fetch(
