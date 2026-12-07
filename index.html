@@ -3026,6 +3026,13 @@ $("githubSourceFileInput").onchange = async () => {
 
   try {
 
+    // Reset previous upload and working-copy state.
+    latestGithubOriginalPath = "";
+    latestGithubWorkingPath = "";
+
+    $("githubCreateWorkingCopyButton").disabled = true;
+    $("githubWorkingCopyStatus").textContent = "";
+
     if (file.size > 2 * 1024 * 1024) {
       throw new Error("Maximum file size is 2 MB.");
     }
