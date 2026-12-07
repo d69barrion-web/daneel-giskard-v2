@@ -4115,7 +4115,15 @@ app.post(
 
 const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 const DOCUMENT_MAX_TEXT_CHARS = 500000;
-const DOCUMENT_ALLOWED_EXTENSIONS = new Set([".txt", ".pdf", ".docx", ".csv"]);
+
+const DOCUMENT_ALLOWED_EXTENSIONS = new Set([
+  ".txt",
+  ".pdf",
+  ".docx",
+  ".csv",
+  ".html"
+]);
+
 const GENERATED_TEXT_MAX_CHARS = 500000;
 const GENERATED_TEXT_MAX_BYTES = 2 * 1024 * 1024;
 
