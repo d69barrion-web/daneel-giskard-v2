@@ -2046,6 +2046,205 @@ app.post(
 );
 
 // ==========================================
+// GITHUB CREATE WORKING COPY
+// ORIGINAL REMAINS UNCHANGED
+// ==========================================
+
+app.post(
+  "/github/create-working-copy",
+  requireAuth,
+  requireGithubOwner,
+  async (req, res) => {
+
+    try {
+
+      const originalPath =
+        String(req.body?.originalPath || "");
+
+      // Only allow files inside originals/.
+      if (
+        !originalPath.startsWith("originals/") ||
+        originalPath.includes("..") ||
+        originalPath.includes("\\") ||
+        originalPath.length > 500
+      ) {
+        return res.status(400).json({
+          ok: false,
+          error: "Invalid original file path."
+        });
+      }
+
+      const owner =
+        process.env.GITHUB_REPO_OWNER;
+
+      const repo =
+        process.env.GITHUB_REPO_NAME;
+
+      const githubToken =
+        process.env.GITHUB_TOKEN;
+
+      if (!owner || !repo || !githubToken) {
+        return res.status(503).json({
+          ok: false,
+          error: "GitHub configuration is incomplete."
+        });
+      }
+
+      const headers = {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${githubToken}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Daneel-Giskard"
+      };
+
+      const encodedPath =
+        originalPath
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/");
+
+      // 1. Retrieve original from GitHub.
+      const originalResponse = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=main`,
+        {
+          method: "GET",
+          headers
+        }
+      );
+
+      if (!originalResponse.ok) {
+
+        return res.status(502).json({
+          ok: false,
+          error: "Unable to retrieve the original source file."
+        });
+
+      }
+
+      const originalData =
+        await originalResponse.json();
+
+      if (
+        originalData.type !== "file" ||
+        typeof originalData.content !== "string"
+      ) {
+        return res.status(400).json({
+          ok: false,
+          error: "The selected original is not a valid file."
+        });
+      }
+
+      // 2. Decode original content.
+      const sourceBuffer =
+        Buffer.from(
+          originalData.content.replace(/\s/g, ""),
+          "base64"
+        );
+
+      if (
+        sourceBuffer.length === 0 ||
+        sourceBuffer.length > 2 * 1024 * 1024
+      ) {
+        return res.status(400).json({
+          ok: false,
+          error: "Invalid or oversized original source file."
+        });
+      }
+
+      // 3. Create a unique working filename.
+      const originalName =
+        originalPath.split("/").pop();
+
+      const safeName =
+        originalName
+          .replace(/[^a-zA-Z0-9._-]/g, "_")
+          .slice(-100);
+
+      const timestamp =
+        new Date().toISOString()
+          .replace(/[:.]/g, "-");
+
+      const workingPath =
+        `working/${timestamp}-${randomUUID()}-${safeName}`;
+
+      // 4. Save a separate copy in working/.
+      const workingResponse = await fetch(
+        `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${workingPath
+          .split("/")
+          .map(encodeURIComponent)
+          .join("/")}`,
+        {
+          method: "PUT",
+
+          headers,
+
+          body: JSON.stringify({
+            message: `Create working copy: ${safeName}`,
+
+            content: sourceBuffer.toString("base64"),
+
+            branch: "main"
+          })
+        }
+      );
+
+      const workingData =
+        await workingResponse.json();
+
+      if (!workingResponse.ok) {
+
+        console.error(
+          "GitHub working copy error:",
+          workingResponse.status,
+          workingData.message
+        );
+
+        return res.status(502).json({
+          ok: false,
+          error: "GitHub could not create the working copy."
+        });
+
+      }
+
+      return res.status(201).json({
+
+        ok: true,
+
+        message: "Working copy created successfully.",
+
+        original: {
+          path: originalPath,
+          sha: originalData.sha
+        },
+
+        working: {
+          filename: safeName,
+          path: workingPath,
+          size: sourceBuffer.length,
+          sha: workingData.content?.sha || null,
+          commitSha: workingData.commit?.sha || null
+        }
+
+      });
+
+    } catch (error) {
+
+      console.error(
+        "Create working copy error:",
+        error.message
+      );
+
+      return res.status(500).json({
+        ok: false,
+        error: "Working copy creation failed."
+      });
+
+    }
+
+  }
+);
+
+// ==========================================
 // IMAGE REGISTRY
 // ==========================================
 
