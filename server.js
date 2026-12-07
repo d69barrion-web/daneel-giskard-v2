@@ -4156,16 +4156,42 @@ function getSafeExtension(filename) {
 
 function validateDocumentSignature(file, extension) {
   const b = file.buffer;
-  if (extension === ".pdf") return b.length >= 5 && b.subarray(0, 5).toString("ascii") === "%PDF-";
-  if (extension === ".docx") return b.length >= 4 && b[0] === 0x50 && b[1] === 0x4B;
-  if (extension === ".txt" || extension === ".csv") return !b.includes(0);
+
+  if (extension === ".pdf") {
+    return b.length >= 5 &&
+      b.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+
+  if (extension === ".docx") {
+    return b.length >= 4 &&
+      b[0] === 0x50 &&
+      b[1] === 0x4B;
+  }
+
+  if (extension === ".txt" || extension === ".csv") {
+    return !b.includes(0);
+  }
+
+  if (extension === ".html") {
+    if (b.length === 0 || b.includes(0)) {
+      return false;
+    }
+
+    try {
+      new TextDecoder("utf-8", { fatal: true }).decode(b);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   return false;
 }
 
 async function extractDocumentText(file) {
   const extension = getSafeExtension(file.originalname);
   if (!DOCUMENT_ALLOWED_EXTENSIONS.has(extension)) {
-    const error = new Error("Unsupported file type. Use TXT, PDF, DOCX, or CSV.");
+    const error = new Error("Unsupported file type. Use TXT, PDF, DOCX, CSV, or HTML.");
     error.status = 400;
     throw error;
   }
