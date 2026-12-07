@@ -1881,6 +1881,30 @@ app.post(
 
       const originalName =
         String(file.originalname || "");
+      
+      // Reject sensitive files and credential-related filenames.
+      const lowerName = originalName
+       .split(/[\\/]/)
+       .pop()
+       .toLowerCase();
+
+      const blockedSensitiveFile =
+        lowerName === ".env" ||
+        lowerName.startsWith(".env.") ||
+        lowerName === "id_rsa" ||
+        lowerName === "id_ed25519" ||
+        lowerName.includes("service-account") ||
+        lowerName.includes("firebase-adminsdk") ||
+        lowerName.includes("credentials") ||
+        lowerName.includes("secret") ||
+          /\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate)$/i.test(lowerName);
+
+        if (blockedSensitiveFile) {
+           return res.status(400).json({
+              ok: false,
+              error: "Sensitive or credential-related files cannot be uploaded."
+          });
+         }
 
       const extension =
         originalName.includes(".")
@@ -2061,18 +2085,24 @@ app.post(
       const originalPath =
         String(req.body?.originalPath || "");
 
-      // Only allow files inside originals/.
+      // Only accept files created by our original upload endpoint.
+
+      const validOriginalPath =
+         originalPath.split("/").length === 2 &&
+           /^originals\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[0-9a-f-]{36}-[A-Za-z0-9._-]{1,100}$/i
+           .test(originalPath);
+
       if (
-        !originalPath.startsWith("originals/") ||
-        originalPath.includes("..") ||
-        originalPath.includes("\\") ||
-        originalPath.length > 500
-      ) {
-        return res.status(400).json({
-          ok: false,
-          error: "Invalid original file path."
-        });
-      }
+          !validOriginalPath ||
+          originalPath.includes("..") ||
+          originalPath.includes("\\") ||
+          originalPath.length > 500
+       ) {
+           return res.status(400).json({
+             ok: false,
+             error: "Invalid original file path."
+            });
+         }
 
       const owner =
         process.env.GITHUB_REPO_OWNER;
@@ -2125,31 +2155,74 @@ app.post(
         await originalResponse.json();
 
       if (
-        originalData.type !== "file" ||
-        typeof originalData.content !== "string"
-      ) {
-        return res.status(400).json({
-          ok: false,
-          error: "The selected original is not a valid file."
+         originalData.type !== "file" ||
+         typeof originalData.sha !== "string"
+       ) {
+         return res.status(400).json({
+         ok: false,
+         error: "The selected original is not a valid file."
         });
       }
 
-      // 2. Decode original content.
-      const sourceBuffer =
-        Buffer.from(
-          originalData.content.replace(/\s/g, ""),
-          "base64"
-        );
+      // 2. Retrieve the original file content.
+      let base64Content = "";
 
       if (
-        sourceBuffer.length === 0 ||
-        sourceBuffer.length > 2 * 1024 * 1024
-      ) {
-        return res.status(400).json({
-          ok: false,
-          error: "Invalid or oversized original source file."
+           originalData.encoding === "base64" &&
+           typeof originalData.content === "string" &&
+           originalData.content.trim()
+       ) {
+           base64Content = originalData.content;
+
+      } else {
+     // Contents API may omit content for larger files.
+     // Retrieve the Git blob directly using its SHA.
+
+      const blobResponse = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${encodeURIComponent(originalData.sha)}`,
+      {
+        method: "GET",
+        headers
+        }
+      );
+
+      if (!blobResponse.ok) {
+       return res.status(502).json({
+        ok: false,
+        error: "Unable to retrieve the original file content."
         });
+       }
+
+       const blobData = await blobResponse.json();
+
+      if (
+           blobData.encoding !== "base64" ||
+           typeof blobData.content !== "string" ||
+           !blobData.content.trim()
+        ) {
+      return res.status(400).json({
+        ok: false,
+        error: "GitHub returned invalid file content."
+       });
       }
+
+        base64Content = blobData.content;
+      }
+
+      const sourceBuffer = Buffer.from(
+        base64Content.replace(/\s/g, ""),
+         "base64"
+       );
+
+      if (
+          sourceBuffer.length === 0 ||
+          sourceBuffer.length > 2 * 1024 * 1024
+        ) {
+           return res.status(400).json({
+              ok: false,
+              error: "Invalid or oversized original source file."
+            });
+       }
 
       // 3. Create a unique working filename.
       const originalName =
