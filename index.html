@@ -3076,6 +3076,75 @@ $("githubSourceFileInput").onchange = async () => {
 
 };
 
+$("githubCreateWorkingCopyButton").onclick = async () => {
+
+  const button = $("githubCreateWorkingCopyButton");
+  const status = $("githubWorkingCopyStatus");
+
+  if (!currentUser) {
+    status.textContent = "Please sign in first.";
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Creating working copy...";
+
+  status.textContent = "Requesting backend...";
+
+  try {
+
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch(
+      API_BASE_URL + "/github/create-working-copy",
+      {
+        method: "POST",
+
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          originalPath:
+            "originals/2026-12-06T06-14-20-343Z-f1b27241-efa8-45e9-9dbc-4075cf152f45-Latest-index.html"
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(
+        data.error || "Working copy creation failed."
+      );
+    }
+
+    status.textContent =
+      "✓ Working copy created successfully!\n" +
+      "Original: " + data.original.path + "\n" +
+      "Working copy: " + data.working.path + "\n" +
+      "Size: " + data.working.size + " bytes\n" +
+      "SHA: " + data.working.sha + "\n" +
+      "Commit: " + data.working.commitSha;
+
+  } catch (error) {
+
+    status.textContent =
+      "✕ Working copy creation failed:\n" +
+      error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = originalText;
+
+  }
+
+};
+
 $("signOutButton").onclick = async () => {
 
   if (!confirm("Sign out of Daneel Giskard?")) {
