@@ -3089,9 +3089,13 @@ $("githubCreateWorkingCopyButton").onclick = async () => {
 
   const button = $("githubCreateWorkingCopyButton");
   const status = $("githubWorkingCopyStatus");
-
-  if (!currentUser) {
+if (!currentUser) {
     status.textContent = "Please sign in first.";
+    return;
+}
+  if (!latestGithubOriginalPath) {
+    status.textContent =
+      "Please upload an original source file first.";
     return;
   }
 
@@ -3100,14 +3104,11 @@ $("githubCreateWorkingCopyButton").onclick = async () => {
   button.disabled = true;
   button.textContent = "Creating working copy...";
 
-  status.textContent = "Requesting backend...";
+  status.textContent =
+    "Creating a separate copy of the latest uploaded source...";
 
   try {
-        latestGithubOriginalPath = "";
-latestGithubWorkingPath = "";
-
-$("githubCreateWorkingCopyButton").disabled = true;
-$("githubWorkingCopyStatus").textContent = "";
+        
     
     const token = await currentUser.getIdToken();
 
@@ -3123,7 +3124,7 @@ $("githubWorkingCopyStatus").textContent = "";
 
         body: JSON.stringify({
           originalPath:
-  "originals/2026-12-07T07-52-35-505Z-e0e6fbca-74e2-4224-afae-e1373de49e4c-index.html"
+  latestGithubOriginalPath
         })
       }
     );
@@ -3135,11 +3136,11 @@ $("githubWorkingCopyStatus").textContent = "";
         data.error || "Working copy creation failed."
       );
     }
-
+latestGithubWorkingPath = data.working.path;
     status.textContent =
       "✓ Working copy created successfully!\n" +
       "Original: " + data.original.path + "\n" +
-      "Working copy: " + data.working.path + "\n" +
+      "Working copy: " + latestGithubWorkingPath + "\n" +
       "Size: " + data.working.size + " bytes\n" +
       "SHA: " + data.working.sha + "\n" +
       "Commit: " + data.working.commitSha;
