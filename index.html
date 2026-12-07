@@ -1947,8 +1947,9 @@ body.light .user .bubble {
       class="primary-btn"
       id="githubCreateWorkingCopyButton"
       type="button"
+      disabled
       style="margin-top:10px;">
-      🛠️ Create Working Copy (Test)
+      🛠️ Create Working Copy
     </button>
 
     <div
@@ -2512,7 +2513,8 @@ const googleProvider =
   new GoogleAuthProvider();
 
 let currentUser = null;
-
+let latestGithubOriginalPath = "";
+let latestGithubWorkingPath = "";
 
 // ==========================================
 // 3. APPLICATION STATE
