@@ -2155,14 +2155,17 @@ app.post(
         await originalResponse.json();
 
       if (
-         originalData.type !== "file" ||
-         typeof originalData.sha !== "string"
-       ) {
-         return res.status(400).json({
-         ok: false,
-         error: "The selected original is not a valid file."
-        });
-      }
+          originalData.type !== "file" ||
+          typeof originalData.sha !== "string" ||
+         !Number.isInteger(originalData.size) ||
+          originalData.size <= 0 ||
+          originalData.size > 2 * 1024 * 1024
+        ) {
+           return res.status(400).json({
+           ok: false,
+           error: "Invalid or oversized original source file."
+            });
+          }
 
       // 2. Retrieve the original file content.
       let base64Content = "";
