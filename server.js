@@ -1897,7 +1897,20 @@ app.post(
         lowerName.includes("firebase-adminsdk") ||
         lowerName.includes("credentials") ||
         lowerName.includes("secret") ||
+        lowerName === ".npmrc" ||
+        lowerName === ".pypirc" ||
+        lowerName === ".netrc" ||
+        lowerName === "known_hosts" ||
+        lowerName === "authorized_keys" ||
+        lowerName === "credentials.json" ||
+        lowerName.endsWith(".secret") ||
+        lowerName.endsWith(".token") ||
+        lowerName.endsWith(".crt") ||
+        lowerName.endsWith(".cer") ||
+        lowerName.endsWith(".der") ||
+        lowerName.endsWith(".mobileprovision") ||
           /\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate)$/i.test(lowerName);
+        
 
         if (blockedSensitiveFile) {
            return res.status(400).json({
@@ -1927,7 +1940,17 @@ app.post(
           error: "Binary files are not supported."
         });
       }
-
+      
+      if (
+          file.buffer.length === 0 ||
+          file.buffer.length > 2 * 1024 * 1024
+         ) {
+             return res.status(400).json({
+             ok: false,
+             error: "Source file must be between 1 byte and 2 MB."
+              });
+            }
+      
       const sourceText =
         file.buffer.toString("utf8");
 
