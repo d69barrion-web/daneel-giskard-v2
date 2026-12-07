@@ -2242,13 +2242,14 @@ app.post(
 
       if (
           sourceBuffer.length === 0 ||
-          sourceBuffer.length > 2 * 1024 * 1024
-        ) {
-           return res.status(400).json({
-              ok: false,
-              error: "Invalid or oversized original source file."
-            });
-       }
+          sourceBuffer.length > 2 * 1024 * 1024 ||
+          sourceBuffer.length !== originalData.size
+         ) {
+              return res.status(400).json({
+                 ok: false,
+                 error: "Invalid, incomplete, or oversized original source file."
+               });
+            }
 
       // 3. Create a unique working filename.
       const originalName =
