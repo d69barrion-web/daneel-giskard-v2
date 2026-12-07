@@ -2165,14 +2165,28 @@ app.post(
         }
       );
 
-      if (!originalResponse.ok) {
+      
+if (!originalResponse.ok) {
 
-        return res.status(502).json({
-          ok: false,
-          error: "Unable to retrieve the original source file."
-        });
+  const githubError = await originalResponse.json().catch(() => ({}));
 
-      }
+  console.error(
+    "GitHub original lookup failed:",
+    originalResponse.status,
+    githubError.message || "No GitHub error message"
+  );
+
+  return res.status(502).json({
+    ok: false,
+    error:
+      "GitHub source lookup failed (" +
+      originalResponse.status +
+      "): " +
+      (githubError.message || "Unknown GitHub error.")
+  });
+
+}
+
 
       const originalData =
         await originalResponse.json();
