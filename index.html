@@ -1756,10 +1756,12 @@ body.light .user .bubble {
   class="image-preview-area hidden">
 </div>
 
+
 <!-- TEMPORARY DOCUMENT ATTACHMENT -->
 <input type="file" id="documentFileInput"
-  accept=".txt,.pdf,.docx,.csv,text/plain,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  accept=".txt,.pdf,.docx,.csv,.html,text/plain,text/csv,text/html,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   hidden />
+
 <div id="documentAttachmentPreview" class="document-attachment-preview hidden">
   <div class="document-attachment-item">
     <div class="document-thumbnail" id="documentThumbnail" title="Attached document">
@@ -4306,30 +4308,43 @@ function clearDocumentAttachment() {
 }
 
 function setDocumentAttachment(file) {
-  const allowed = /\.(txt|pdf|docx|csv)$/i.test(file.name);
+  const allowed = /\.(txt|pdf|docx|csv|html)$/i.test(file.name);
+
   if (!allowed) {
-    showStatus("Supported files: TXT, PDF, DOCX, and CSV.");
+    showStatus("Supported files: TXT, PDF, DOCX, CSV, and HTML.");
     return;
   }
+
   if (file.size > 10 * 1024 * 1024) {
     showStatus("Maximum attachment size is 10 MB.");
     return;
   }
+
   selectedDocumentAttachment = file;
+
   const extension = file.name.split(".").pop().toLowerCase();
+
   const fileVisuals = {
     pdf: ["📕", "PDF"],
     docx: ["📘", "DOCX"],
     txt: ["📄", "TXT"],
-    csv: ["📊", "CSV"]
+    csv: ["📊", "CSV"],
+    html: ["🌐", "HTML"]
   };
+
   const visual = fileVisuals[extension] || ["📎", "FILE"];
+
   documentAttachmentIcon.textContent = visual[0];
   documentAttachmentType.textContent = visual[1];
-  documentThumbnail.title = file.name + " · " + formatAttachmentSize(file.size);
+  documentThumbnail.title =
+    file.name + " · " + formatAttachmentSize(file.size);
   documentAttachmentName.textContent = file.name;
+
   documentAttachmentPreview.classList.remove("hidden");
-  showStatus("Attachment ready. It will be processed temporarily when you send your message.");
+
+  showStatus(
+    "Attachment ready. It will be processed temporarily when you send your message."
+  );
 }
 
 documentFileInput.addEventListener("change", () => {
