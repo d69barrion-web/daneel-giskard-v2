@@ -2065,7 +2065,7 @@ app.post(
         file: {
           filename: safeName,
           path: githubPath,
-          size: file.size,
+          size: file.buffer.length,
           sha: githubData.content?.sha || null,
           commitSha:
             githubData.commit?.sha || null,
