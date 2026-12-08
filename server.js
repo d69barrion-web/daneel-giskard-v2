@@ -2555,7 +2555,7 @@ app.post(
 
       // 3. Search complete file and calculate exact lines.
       const lines = sourceText.split(/\r\n|\n|\r/);
-      const needle = query.trim().toLowerCase();
+      const needle = query.trim();
 
       const matches = [];
 
