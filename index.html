@@ -1958,6 +1958,58 @@ body.light .user .bubble {
        style="white-space:pre-line;">
     </div>
     
+<!-- TEMPORARY GITHUB SEARCH TEST -->
+
+<div class="section"
+     style="border-top:1px solid var(--border);margin-top:16px;padding-top:14px;">
+
+  <h4>🔎 GitHub Search Test</h4>
+
+  <p>
+    Search for exact text inside the selected working copy.
+    Case-sensitive ang search.
+  </p>
+
+  <label for="githubSearchWorkingPath">
+    Working Copy Path
+  </label>
+
+  <textarea
+    class="field"
+    id="githubSearchWorkingPath"
+    rows="3"
+    placeholder="working/filename.js"
+    style="width:100%;resize:vertical;">
+  </textarea>
+
+  <label for="githubSearchQuery">
+    Exact Text to Find
+  </label>
+
+  <textarea
+    class="field"
+    id="githubSearchQuery"
+    rows="3"
+    style="width:100%;resize:vertical;">let currentUser = null;</textarea>
+
+  <button
+    class="primary-btn"
+    id="githubSearchWorkingCopyButton"
+    type="button"
+    style="margin-top:10px;">
+    🔎 Search Working Copy
+  </button>
+
+  <pre
+    id="githubSearchWorkingCopyResult"
+    style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:12px;">
+  </pre>
+
+</div>
+
+<!-- END TEMPORARY GITHUB SEARCH TEST -->
+
+    
   </div>
 
 </div>
@@ -2977,6 +3029,97 @@ $("githubConnectionButton").onclick = async () => {
     status.textContent =
       "✕ GitHub connection failed:\n" +
       error.message;
+
+  } finally {
+
+    button.disabled = false;
+    button.textContent = originalText;
+
+  }
+
+};
+
+// ==========================================
+// TEMPORARY GITHUB SEARCH TEST
+// ==========================================
+
+$("githubSearchWorkingCopyButton").onclick = async () => {
+
+  const button =
+    $("githubSearchWorkingCopyButton");
+
+  const result =
+    $("githubSearchWorkingCopyResult");
+
+  const workingPath =
+    $("githubSearchWorkingPath").value.trim();
+
+  const query =
+    $("githubSearchQuery").value;
+
+  if (!currentUser) {
+    result.textContent = "Please sign in first.";
+    return;
+  }
+
+  if (!workingPath) {
+    result.textContent = "Please enter a working-copy path.";
+    return;
+  }
+
+  if (!query.trim()) {
+    result.textContent = "Please enter exact text to search.";
+    return;
+  }
+
+  const originalText = button.textContent;
+
+  button.disabled = true;
+  button.textContent = "Searching...";
+
+  result.textContent =
+    "Connecting to GitHub and searching the working copy...";
+
+  try {
+
+    const token = await currentUser.getIdToken();
+
+    const response = await fetch(
+      API_BASE_URL + "/github/search-working-copy",
+      {
+        method: "POST",
+
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          workingPath,
+          query
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(
+        data.error || "GitHub search failed."
+      );
+    }
+
+    result.textContent =
+      "✓ SEARCH SUCCESSFUL\n\n" +
+      "Filename: " + data.filename + "\n" +
+      "Total lines: " + data.totalLines + "\n" +
+      "Matches found: " + data.totalMatchesFound + "\n\n" +
+      JSON.stringify(data.matches, null, 2);
+
+  } catch (error) {
+
+    result.textContent =
+      "✕ SEARCH FAILED\n\n" + error.message;
 
   } finally {
 
