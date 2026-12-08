@@ -2562,7 +2562,7 @@ app.post(
       for (let i = 0; i < lines.length; i++) {
 
         if (
-          lines[i].toLowerCase().includes(needle)
+          lines[i].includes(needle)
         ) {
 
           const start = Math.max(0, i - 3);
