@@ -4398,12 +4398,21 @@ async function sendMessage() {
       const formData = new FormData();
       formData.append("message", message || "Please read the attached document and help me understand it.");
       formData.append("history", JSON.stringify(previousMessages));
+      formData.append(
+      "githubWorkingPath",
+       latestGithubWorkingPath || ""
+      );
       if (referenceImageId) formData.append("referenceImageId", referenceImageId);
       formData.append("attachment", selectedDocumentAttachment, selectedDocumentAttachment.name);
       requestBody = formData;
     } else {
       requestHeaders["Content-Type"] = "application/json";
-      requestBody = JSON.stringify({ message, history: previousMessages, referenceImageId });
+      requestBody = JSON.stringify({
+      message,
+      history: previousMessages,
+      referenceImageId,
+      githubWorkingPath: latestGithubWorkingPath || ""
+    });
     }
 
     const response = await fetch(
