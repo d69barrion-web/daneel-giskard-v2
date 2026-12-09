@@ -4784,6 +4784,47 @@ app.post(
 
       });
       
+            // Validate the selected GitHub working-copy path.
+      const submittedGithubWorkingPath =
+        req.body?.githubWorkingPath;
+
+      let githubWorkingPath = null;
+
+      if (
+        submittedGithubWorkingPath !== undefined &&
+        submittedGithubWorkingPath !== null &&
+        submittedGithubWorkingPath !== ""
+      ) {
+
+        const validGithubWorkingPath =
+          typeof submittedGithubWorkingPath === "string" &&
+          submittedGithubWorkingPath.split("/").length === 2 &&
+          /^working\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[0-9a-f-]{36}-[A-Za-z0-9._-]{1,100}$/i
+            .test(submittedGithubWorkingPath) &&
+          !submittedGithubWorkingPath.includes("..") &&
+          !submittedGithubWorkingPath.includes("\\") &&
+          submittedGithubWorkingPath.length <= 500;
+
+        if (!validGithubWorkingPath) {
+          return res.status(400).json({
+            ok: false,
+            error: "Invalid GitHub working-copy path."
+          });
+        }
+
+        // Only the authorized GitHub owner may use this feature.
+        const isGithubOwner =
+          Boolean(
+            req.user?.uid &&
+            process.env.GITHUB_ALLOWED_UID &&
+            req.user.uid === process.env.GITHUB_ALLOWED_UID
+          );
+
+        if (isGithubOwner) {
+          githubWorkingPath = submittedGithubWorkingPath;
+        }
+      }
+      
 const referenceImageId = req.body?.referenceImageId;
 
 if (
@@ -4847,7 +4888,8 @@ const imageFileId = referenceImageId
        message: messageForModel,
        history: cleanHistory,
        imageFileId,
-       attachmentContext
+       attachmentContext,
+       githubWorkingPath
       });
 
       // Calculate the total across every Responses API round,
