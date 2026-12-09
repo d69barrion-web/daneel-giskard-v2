@@ -947,7 +947,33 @@ const TOOL_DEFINITIONS = [
       required: ["filename", "content"],
       additionalProperties: false
     }
+  },
+  
+  {
+    type: "function",
+    name: "search_github_working_copy",
+    description:
+      "Search the selected GitHub working copy for exact, case-sensitive text. Returns the actual file-wide line numbers and surrounding source context. Use this when the user asks to locate code, variables, functions, declarations, or exact text in a GitHub working copy. Do not guess the working-copy path. Ask the user for it if it is not known.",
+    strict: true,
+    parameters: {
+      type: "object",
+      properties: {
+        workingPath: {
+          type: "string",
+          description:
+            "Exact path of the selected file inside the working/ directory."
+        },
+        query: {
+          type: "string",
+          description:
+            "Exact case-sensitive text to search for."
+        }
+      },
+      required: ["workingPath", "query"],
+      additionalProperties: false
+    }
   }
+
 ];
 
 
