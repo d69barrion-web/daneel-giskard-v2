@@ -1057,6 +1057,231 @@ const ATTACHMENT_TOOL_DEFINITIONS = [
 
 ];
 
+async function searchGithubWorkingCopy({
+  workingPath,
+  query,
+  user
+}) {
+
+  // Owner-only authorization.
+  if (
+  !user?.uid ||
+  !process.env.GITHUB_ALLOWED_UID ||
+  user.uid !== process.env.GITHUB_ALLOWED_UID
+) {
+  const error = new Error("Unauthorized GitHub access.");
+  error.status = 403;
+  throw error;
+}
+
+  // Validate working-copy path.
+  const validWorkingPath =
+    typeof workingPath === "string" &&
+    workingPath.split("/").length === 2 &&
+    /^working\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z-[0-9a-f-]{36}-[A-Za-z0-9._-]{1,100}$/i
+      .test(workingPath);
+
+  if (
+    !validWorkingPath ||
+    workingPath.includes("..") ||
+    workingPath.includes("\\") ||
+    workingPath.length > 500
+  ) {
+    const error = new Error("Invalid working-copy path.");
+    error.status = 400;
+    throw error;
+  }
+
+  if (
+    typeof query !== "string" ||
+    !query.trim() ||
+    query.length > 300
+  ) {
+    const error = new Error(
+      "Search query must contain 1–300 characters."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const owner = process.env.GITHUB_REPO_OWNER;
+  const repo = process.env.GITHUB_REPO_NAME;
+  const githubToken = process.env.GITHUB_TOKEN;
+
+  if (!owner || !repo || !githubToken) {
+    const error = new Error(
+      "GitHub configuration is incomplete."
+    );
+    error.status = 503;
+    throw error;
+  }
+
+  const headers = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${githubToken}`,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "Daneel-Giskard"
+  };
+
+  const encodedPath = workingPath
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
+
+  const githubResponse = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${encodedPath}?ref=main`,
+    {
+      method: "GET",
+      headers
+    }
+  );
+
+  if (!githubResponse.ok) {
+    const githubError =
+      await githubResponse.json().catch(() => ({}));
+
+    const error = new Error(
+      "GitHub file lookup failed (" +
+      githubResponse.status +
+      "): " +
+      (githubError.message || "Unknown GitHub error.")
+    );
+
+    error.status = 502;
+    throw error;
+  }
+
+  const fileData = await githubResponse.json();
+
+  if (
+    fileData.type !== "file" ||
+    typeof fileData.sha !== "string" ||
+    !Number.isInteger(fileData.size) ||
+    fileData.size <= 0 ||
+    fileData.size > GITHUB_SOURCE_MAX_BYTES
+  ) {
+    const error = new Error(
+      "Invalid or oversized working-copy file."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  let base64Content = "";
+
+  if (
+    fileData.encoding === "base64" &&
+    typeof fileData.content === "string" &&
+    fileData.content.trim()
+  ) {
+    base64Content = fileData.content;
+  } else {
+
+    const blobResponse = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${encodeURIComponent(fileData.sha)}`,
+      {
+        method: "GET",
+        headers
+      }
+    );
+
+    if (!blobResponse.ok) {
+      const error = new Error(
+        "Unable to retrieve working-copy content."
+      );
+      error.status = 502;
+      throw error;
+    }
+
+    const blobData = await blobResponse.json();
+
+    if (
+      blobData.encoding !== "base64" ||
+      typeof blobData.content !== "string"
+    ) {
+      const error = new Error(
+        "GitHub returned invalid file content."
+      );
+      error.status = 502;
+      throw error;
+    }
+
+    base64Content = blobData.content;
+  }
+
+  const sourceBuffer = Buffer.from(
+    base64Content.replace(/\s/g, ""),
+    "base64"
+  );
+
+  if (
+    sourceBuffer.length !== fileData.size ||
+    sourceBuffer.length === 0 ||
+    sourceBuffer.length > GITHUB_SOURCE_MAX_BYTES
+  ) {
+    const error = new Error(
+      "Incomplete or invalid working-copy content."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const sourceText = sourceBuffer.toString("utf8");
+
+  if (
+    !Buffer.from(sourceText, "utf8").equals(sourceBuffer)
+  ) {
+    const error = new Error(
+      "Working copy is not valid UTF-8 text."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const lines = sourceText.split(/\r\n|\n|\r/);
+  const needle = query.trim();
+  const matches = [];
+
+  for (let i = 0; i < lines.length; i++) {
+
+    if (lines[i].includes(needle)) {
+
+      const start = Math.max(0, i - 3);
+      const end = Math.min(lines.length - 1, i + 3);
+
+      matches.push({
+        lineNumber: i + 1,
+        matchedLine: lines[i],
+        contextStartLine: start + 1,
+        contextEndLine: end + 1,
+        context: lines
+          .slice(start, end + 1)
+          .map((text, offset) => ({
+            lineNumber: start + offset + 1,
+            text
+          }))
+      });
+
+      if (matches.length >= 20) {
+        break;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    filename: workingPath.split("/").pop(),
+    workingPath,
+    sha: fileData.sha,
+    fileSize: sourceBuffer.length,
+    totalLines: lines.length,
+    query: needle,
+    totalMatchesFound: matches.length,
+    resultsLimited: matches.length === 20,
+    matches
+  };
+}
+
 
 // ==========================================
 // 7. TOOL EXECUTION
