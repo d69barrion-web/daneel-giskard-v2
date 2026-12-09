@@ -1292,7 +1292,8 @@ async function executeTool(
   args,
   user,
   attachmentContext = null,
-  generatedFiles = []
+  generatedFiles = [],
+  githubWorkingPath = null
 ) {
     console.log(
   "[DANEEL TOOL CALL]",
@@ -1324,8 +1325,14 @@ async function executeTool(
       
 case "search_github_working_copy": {
 
+  if (!githubWorkingPath) {
+    throw new Error(
+      "No GitHub working copy is currently selected."
+    );
+  }
+
   const result = await searchGithubWorkingCopy({
-    workingPath: args.workingPath,
+    workingPath: githubWorkingPath,
     query: args.query,
     user
   });
