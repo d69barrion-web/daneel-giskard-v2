@@ -1568,7 +1568,8 @@ async function runDaneel({
   message,
   history,
   imageFileId,
-  attachmentContext = null
+  attachmentContext = null,
+  githubWorkingPath = null
 }) {
 
   if (!openai) {
@@ -1586,12 +1587,19 @@ const isGithubOwner = Boolean(
   user.uid === process.env.GITHUB_ALLOWED_UID
 );
 
-// Hide GitHub Search from non-owner users.
-const baseTools = isGithubOwner
-  ? TOOL_DEFINITIONS
-  : TOOL_DEFINITIONS.filter(
-      tool => tool.name !== "search_github_working_copy"
+// GitHub Search is available only to the owner
+// and only when a working copy is selected.
+const baseTools = TOOL_DEFINITIONS.filter(tool => {
+
+  if (tool.name === "search_github_working_copy") {
+    return Boolean(
+      isGithubOwner &&
+      githubWorkingPath
     );
+  }
+
+  return true;
+});
 
 // Add attachment tools only when a document is attached.
 const availableTools = attachmentContext
