@@ -1579,14 +1579,27 @@ async function runDaneel({
   
     const generatedFiles = [];
   
-    const availableTools = attachmentContext
-    ? [
-        ...TOOL_DEFINITIONS,
-        ...ATTACHMENT_TOOL_DEFINITIONS
-      ]
-    : TOOL_DEFINITIONS;
+    // Check whether the authenticated user is the GitHub owner.
+const isGithubOwner = Boolean(
+  user?.uid &&
+  process.env.GITHUB_ALLOWED_UID &&
+  user.uid === process.env.GITHUB_ALLOWED_UID
+);
 
-  
+// Hide GitHub Search from non-owner users.
+const baseTools = isGithubOwner
+  ? TOOL_DEFINITIONS
+  : TOOL_DEFINITIONS.filter(
+      tool => tool.name !== "search_github_working_copy"
+    );
+
+// Add attachment tools only when a document is attached.
+const availableTools = attachmentContext
+  ? [
+      ...baseTools,
+      ...ATTACHMENT_TOOL_DEFINITIONS
+    ]
+  : baseTools;
 
 const daneelInstructions = attachmentContext
   ? `${SYSTEM_PROMPT}
