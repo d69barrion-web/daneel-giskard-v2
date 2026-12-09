@@ -1322,6 +1322,18 @@ async function executeTool(
 
     }
       
+case "search_github_working_copy": {
+
+  const result = await searchGithubWorkingCopy({
+    workingPath: args.workingPath,
+    query: args.query,
+    user
+  });
+
+  return result;
+
+}
+
       case "create_text_file": {
 
       if (!Array.isArray(generatedFiles)) {
