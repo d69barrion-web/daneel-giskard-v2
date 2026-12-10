@@ -1609,7 +1609,50 @@ const availableTools = attachmentContext
       ...ATTACHMENT_TOOL_DEFINITIONS
     ]
   : baseTools;
+  
+const githubGuidance = isGithubOwner
+  ? githubWorkingPath
+    ? `
+GITHUB WORKING COPY GUIDANCE:
 
+A GitHub working copy is currently selected.
+
+1. Use search_github_working_copy when the user
+   asks to locate code, functions, variables,
+   declarations, or exact source text.
+
+2. Supply only the exact search query.
+   The backend automatically supplies the selected
+   working-copy path.
+
+3. Never invent or request a working-copy path.
+
+4. Do not claim source code was inspected unless
+   the search tool successfully returned results.
+
+5. Clearly report when no matching text is found.
+
+6. This tool is read-only. Never claim that it
+   modified or saved source files.
+`
+    : `
+GITHUB WORKING COPY GUIDANCE:
+
+No GitHub working copy is currently selected.
+
+If the user asks to search, locate, inspect,
+or find source code in the GitHub working copy:
+
+1. Do not call the GitHub Search tool.
+2. Do not invent or assume a working-copy path.
+3. Do not suggest manual grep, rg, or terminal
+   commands as a substitute.
+4. Explain that the user must first create a
+   working copy through the GitHub Source Workspace.
+5. Offer to continue once a working copy is selected.
+`
+  : "";
+  
 const daneelInstructions = attachmentContext
   ? `${SYSTEM_PROMPT}
 
@@ -1708,31 +1751,10 @@ reading without sacrificing completeness.
 Answer the user's question clearly and accurately
 based on the inspected document.
 
-GITHUB WORKING COPY GUIDANCE:
+${githubGuidance}`
+  : `${SYSTEM_PROMPT}
 
-When the GitHub Search tool is available:
-
-1. Use search_github_working_copy when the user
-   asks to locate exact code, functions, variables,
-   declarations, or source text in the selected
-   working copy.
-
-2. Supply only the exact search query.
-   The backend automatically supplies the
-   selected working-copy path.
-
-3. Never invent or request a working-copy path
-   when the tool is available.
-
-4. Do not claim that source code was inspected
-   unless the search tool successfully returned
-   matching source content.
-
-5. Clearly report when no matching text is found.
-
-6. This tool is read-only. Never claim that it
-   modified or saved source files.`
-  : SYSTEM_PROMPT;
+${githubGuidance}`;
 
 
   const input = [
