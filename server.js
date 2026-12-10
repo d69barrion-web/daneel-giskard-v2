@@ -1845,7 +1845,8 @@ based on the inspected document.`
             args,
             user,
             attachmentContext,
-            generatedFiles
+            generatedFiles,
+            githubWorkingPath
            );
 
           return {
