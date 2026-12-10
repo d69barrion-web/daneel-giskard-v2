@@ -1706,7 +1706,32 @@ Avoid unnecessary tool calls. Prefer efficient batch
 reading without sacrificing completeness.
 
 Answer the user's question clearly and accurately
-based on the inspected document.`
+based on the inspected document.
+
+GITHUB WORKING COPY GUIDANCE:
+
+When the GitHub Search tool is available:
+
+1. Use search_github_working_copy when the user
+   asks to locate exact code, functions, variables,
+   declarations, or source text in the selected
+   working copy.
+
+2. Supply only the exact search query.
+   The backend automatically supplies the
+   selected working-copy path.
+
+3. Never invent or request a working-copy path
+   when the tool is available.
+
+4. Do not claim that source code was inspected
+   unless the search tool successfully returned
+   matching source content.
+
+5. Clearly report when no matching text is found.
+
+6. This tool is read-only. Never claim that it
+   modified or saved source files.`
   : SYSTEM_PROMPT;
 
 
