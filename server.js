@@ -1649,7 +1649,9 @@ or find source code in the GitHub working copy:
    commands as a substitute.
 4. Explain that the user must first create a
    working copy through the GitHub Source Workspace.
-5. Offer to continue once a working copy is selected.
+5. Offer to continue once a working copy is
+   selected. The application will automatically
+   provide the selected working-copy path.
 `
   : "";
   
