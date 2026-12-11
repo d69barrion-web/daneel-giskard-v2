@@ -4352,11 +4352,15 @@ async function sendMessage() {
     conversation = createConversation();
   }
 
-  const previousMessages =
-    conversation.messages.map(item => ({
-      role: item.role,
-      content: item.content
-    }));
+  const MAX_HISTORY_MESSAGES = 30;
+
+  const previousMessages = conversation.messages
+  .slice(-MAX_HISTORY_MESSAGES)
+  .map(item => ({
+    role: item.role,
+    content: item.content
+  }));
+
 
   input.value = "";
   editor.innerHTML = "";
