@@ -3108,7 +3108,9 @@ $("githubSearchWorkingCopyButton").onclick = async () => {
         data.error || "GitHub search failed."
       );
     }
-
+    
+    latestGithubWorkingPath = workingPath;
+    
     result.textContent =
       "✓ SEARCH SUCCESSFUL\n\n" +
       "Filename: " + data.filename + "\n" +
