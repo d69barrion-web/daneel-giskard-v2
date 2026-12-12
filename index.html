@@ -1995,23 +1995,25 @@ body.light .user .bubble {
     Working Copy Path
   </label>
 
-  <input
-  type="text"
-  class="field"
-  id="githubSearchQuery"
-  style="width:100%;"
-  value="let currentUser = null;" />
+  <textarea
+    class="field"
+    id="githubSearchWorkingPath"
+    rows="3"
+    placeholder="working/filename.js"
+    style="width:100%;resize:vertical;">
+  </textarea>
 
 
   <label for="githubSearchQuery">
     Exact Text to Find
   </label>
 
-  <textarea
-    class="field"
-    id="githubSearchQuery"
-    rows="3"
-    style="width:100%;resize:vertical;">let currentUser = null;</textarea>
+  <input
+  type="text"
+  class="field"
+  id="githubSearchQuery"
+  style="width:100%;"
+  placeholder="Enter search text" />
 
   <button
     class="primary-btn"
