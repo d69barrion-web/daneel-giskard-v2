@@ -5295,7 +5295,13 @@ const imageFileId = referenceImageId
       const billing = calculateInteractionBilling(
         result.roundUsage
       );
-
+console.log(
+  "[DANEEL BILLING DEBUG]",
+  JSON.stringify({
+    billing,
+    roundUsage: result.roundUsage
+  }, null, 2)
+);
       const updatedCredits = await chargeUserCredits(
         req.user.uid,
         billingRequestId,
