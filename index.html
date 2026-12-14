@@ -3215,7 +3215,7 @@ $("githubSearchWorkingCopyButton").onclick = async () => {
     return;
   }
 
-  if (!workingPath) {
+  if (!("working" + workingPath)) {
     result.textContent = "Please enter a working-copy path.";
     return;
   }
