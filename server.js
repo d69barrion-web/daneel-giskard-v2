@@ -590,6 +590,11 @@ const MODEL_PRICING_USD_PER_MILLION = {
     input: 0.75,
     cachedInput: 0.075,
     output: 4.50
+  },
+  "gpt-6.2-sol": {
+    input: 2.00,
+    cachedInput: 0.10,
+    output: 10.00
   }
 };
 
