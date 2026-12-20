@@ -1705,11 +1705,20 @@ body.light .user .bubble {
     hyphens: auto;
   }
 
-  .bubble .markdown-table-wrap.is-responsive-card-table tbody td > * {
+  
+.bubble .markdown-table-wrap.is-responsive-card-table tbody td > .markdown-table-cell-content {
+    display: block;
     min-width: 0;
     max-width: 100%;
-    overflow-wrap: anywhere;
-  }
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+}
+
+.bubble .markdown-table-wrap.is-responsive-card-table tbody td > .markdown-table-cell-content > * {
+    max-width: 100%;
+}
+
 
   .bubble .markdown-table-wrap.is-responsive-card-table tbody td:last-child {
     border-bottom: 0;
@@ -4804,17 +4813,37 @@ function prepareResponsiveMarkdownTables(root) {
     table.parentNode.insertBefore(wrapper, table);
     wrapper.appendChild(table);
 
-    if (headerCells.length) {
-      bodyRows.forEach(row => {
-        Array.from(row.cells).forEach((cell, cellIndex) => {
-          const header = headerCells[cellIndex];
-          const label = header
-            ? header.textContent.trim()
-            : "Column " + (cellIndex + 1);
-          cell.setAttribute("data-label", label || ("Column " + (cellIndex + 1)));
-        });
-      });
-    }
+    
+if (headerCells.length) {
+  bodyRows.forEach(row => {
+    Array.from(row.cells).forEach((cell, cellIndex) => {
+      const header = headerCells[cellIndex];
+      const label = header
+        ? header.textContent.trim()
+        : "Column " + (cellIndex + 1);
+
+      cell.setAttribute(
+        "data-label",
+        label || ("Column " + (cellIndex + 1))
+      );
+
+      // Keep the entire Markdown cell content together.
+      // Prevent inline code, links, and paragraph text
+      // from becoming separate CSS Grid items.
+      if (!cell.querySelector(":scope > .markdown-table-cell-content")) {
+        const content = document.createElement("div");
+        content.className = "markdown-table-cell-content";
+
+        while (cell.firstChild) {
+          content.appendChild(cell.firstChild);
+        }
+
+        cell.appendChild(content);
+      }
+    });
+  });
+}
+
   });
 }
 
