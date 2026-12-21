@@ -4315,6 +4315,7 @@ onAuthStateChanged(auth, async user => {
     // This does not scan or rewrite unrelated conversations.
     if (currentUser && currentUser.uid === user.uid) {
       await recoverPendingAssistantResponses(user.uid);
+      showPendingResponseInspector(user.uid);
     }
 
   } else {
@@ -5320,6 +5321,117 @@ function readPendingAssistantResponses(uid = currentUser?.uid) {
     console.error("Pending response queue could not be read:", error);
     return [];
   }
+}
+
+function showPendingResponseInspector(uid = currentUser?.uid) {
+  if (!uid || !currentUser || currentUser.uid !== uid) return;
+
+  const records = readPendingAssistantResponses(uid);
+
+  const oldPanel = document.getElementById(
+    "pendingResponseInspector"
+  );
+  if (oldPanel) oldPanel.remove();
+
+  const panel = document.createElement("div");
+  panel.id = "pendingResponseInspector";
+
+  Object.assign(panel.style, {
+    position: "fixed",
+    inset: "12px",
+    zIndex: "999999",
+    background: "#ffffff",
+    color: "#202124",
+    border: "2px solid #64748b",
+    borderRadius: "12px",
+    padding: "16px",
+    overflowY: "auto",
+    boxShadow: "0 4px 24px rgba(0,0,0,.35)",
+    fontSize: "13px",
+    lineHeight: "1.5",
+    fontFamily: "Arial, sans-serif"
+  });
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Pending Response Inspector";
+  panel.appendChild(heading);
+
+  const note = document.createElement("p");
+  note.textContent =
+    "READ-ONLY DIAGNOSTIC — No records were changed or deleted.";
+  panel.appendChild(note);
+
+  const count = document.createElement("p");
+  count.textContent = "Pending records found: " + records.length;
+  panel.appendChild(count);
+
+  records.forEach((record, index) => {
+    const section = document.createElement("section");
+
+    Object.assign(section.style, {
+      borderTop: "1px solid #cbd5e1",
+      paddingTop: "12px",
+      marginTop: "12px"
+    });
+
+    const title = document.createElement("h4");
+    title.textContent = "Record " + (index + 1);
+    section.appendChild(title);
+
+    const details = document.createElement("pre");
+    details.style.whiteSpace = "pre-wrap";
+    details.style.overflowWrap = "anywhere";
+
+    details.textContent = [
+      "Conversation ID: " + (record.conversationId || "MISSING"),
+      "Request ID: " + (record.requestId || "MISSING"),
+      "User Message ID: " + (record.userMessageId || "MISSING"),
+      "Assistant Message ID: " + (record.assistantMessageId || "MISSING"),
+      "Reply To Message ID: " + (record.replyToMessageId || "MISSING"),
+      "Created: " + (
+        record.createdAt
+          ? new Date(record.createdAt).toLocaleString()
+          : "MISSING"
+      ),
+      "Message role: " + (record.message?.role || "MISSING"),
+      "Message ID: " + (record.message?.id || "MISSING"),
+      "Message Request ID: " + (record.message?.requestId || "MISSING"),
+      "Message Reply To: " + (
+        record.message?.replyToMessageId || "MISSING"
+      ),
+      "Content length: " + (
+        typeof record.message?.content === "string"
+          ? record.message.content.length
+          : "INVALID"
+      ),
+      "",
+      "MESSAGE PREVIEW:",
+      typeof record.message?.content === "string"
+        ? record.message.content.slice(0, 700)
+        : "No readable message content."
+    ].join("\n");
+
+    section.appendChild(details);
+    panel.appendChild(section);
+  });
+
+  const closeButton = document.createElement("button");
+  closeButton.textContent = "Close Inspector";
+
+  Object.assign(closeButton.style, {
+    padding: "10px 16px",
+    marginTop: "16px",
+    borderRadius: "8px",
+    border: "1px solid #64748b",
+    background: "#e2e8f0",
+    color: "#111827",
+    fontWeight: "bold"
+  });
+
+  closeButton.addEventListener("click", () => panel.remove());
+  panel.appendChild(closeButton);
+
+  document.body.appendChild(panel);
 }
 
 function writePendingAssistantResponses(records, uid = currentUser?.uid) {
