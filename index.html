@@ -1735,6 +1735,43 @@ body.light .user .bubble {
   }
 }
 
+/* DESKTOP THREE-COLUMN MARKDOWN TABLES */
+@media (min-width: 601px) {
+
+  .bubble .markdown-table-wrap.is-three-column-table {
+    overflow-x: auto;
+  }
+
+  .bubble .markdown-table-wrap.is-three-column-table table {
+    width: 100%;
+    min-width: 560px;
+    table-layout: fixed;
+  }
+
+  .bubble .markdown-table-wrap.is-three-column-table th:nth-child(1),
+  .bubble .markdown-table-wrap.is-three-column-table td:nth-child(1) {
+    width: 12%;
+  }
+
+  .bubble .markdown-table-wrap.is-three-column-table th:nth-child(2),
+  .bubble .markdown-table-wrap.is-three-column-table td:nth-child(2) {
+    width: 28%;
+  }
+
+  .bubble .markdown-table-wrap.is-three-column-table th:nth-child(3),
+  .bubble .markdown-table-wrap.is-three-column-table td:nth-child(3) {
+    width: 60%;
+  }
+
+  .bubble .markdown-table-wrap.is-three-column-table th,
+  .bubble .markdown-table-wrap.is-three-column-table td {
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+    padding: 9px 10px;
+  }
+}
+
 </style>
   
 <link
@@ -4806,9 +4843,15 @@ function prepareResponsiveMarkdownTables(root) {
 
     // Tables with three or more columns are the ones most likely to overflow
     // a phone-sized message bubble. Keep simpler tables in normal table form.
-    if (headerCells.length >= 3) {
-      wrapper.classList.add("is-responsive-card-table");
-    }
+    
+if (headerCells.length >= 3) {
+  wrapper.classList.add("is-responsive-card-table");
+}
+
+if (headerCells.length === 3) {
+  wrapper.classList.add("is-three-column-table");
+}
+
 
     table.parentNode.insertBefore(wrapper, table);
     wrapper.appendChild(table);
